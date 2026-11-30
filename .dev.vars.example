@@ -20,6 +20,12 @@ HFU_URL=https://www.sozialversicherung.at/agh-ws-prod/DienstgeberAbfrageWS_3_0
 # Customer decision (17 Nov 2026): use the test UID ATU12345678.
 HFU_REQUESTER_UID=ATU12345678
 
+# Firmenbuch, JustizOnline FBW web service (HVD) (SI-04, SCRUM-68).
+FIRMENBUCH_URL=https://justizonline.gv.at/jop/api/at.gv.justiz.fbw/ws
+# Personal API token from JustizOnline (ID Austria login, profile tab
+# "Informationsweiterverwendung"). Put the real token only in .dev.vars, never here.
+FIRMENBUCH_API_KEY=...
+
 # BMF fake company feed, Liste der Scheinunternehmen (FR-DOC-06).
 BMF_FEED_URL=https://service.bmf.gv.at/service/allg/lsu/rss_lsu.asp
 

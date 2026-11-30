@@ -60,8 +60,15 @@ async function runOne(adapter, query, timeoutMs) {
 // SCRUM-42 / SCRUM-105 (CR-10): BMF, HFU, Firmenbuch and GISA cover Austria
 // only. For a partner outside Austria they are not called at all; their
 // checks are stored as NOT_APPLICABLE. VIES covers every EU country.
+// SCRUM-68: VIES is started first and its result (a promise) is handed to the
+// other adapters as query.vies. The Firmenbuch adapter waits for it only when no
+// FN was entered, to search by the company name; the others ignore it and run
+// in parallel as before. VIES itself is still called only once.
 export async function runChecks(adapters, query, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const isAustrian = splitVat(query.vat)?.countryCode === 'AT';
+  const viesAdapter = adapters.find((adapter) => adapter.source === 'VIES');
+  const viesResult = viesAdapter ? runOne(viesAdapter, query, timeoutMs) : Promise.resolve(null);
+  const queryWithVies = { ...query, vies: viesResult };
   return Promise.all(
     adapters.map(async (adapter) => {
       if (!isAustrian && adapter.source !== 'VIES') {
@@ -72,9 +79,10 @@ export async function runChecks(adapters, query, { timeoutMs = DEFAULT_TIMEOUT_M
           queriedAt: new Date().toISOString(),
         };
       }
+      const result = adapter === viesAdapter ? await viesResult : await runOne(adapter, queryWithVies, timeoutMs);
       return {
         source: adapter.source,
-        ...(await runOne(adapter, query, timeoutMs)),
+        ...result,
         queriedAt: new Date().toISOString(),
       };
     }),

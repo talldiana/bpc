@@ -4,6 +4,7 @@
 //
 //   npm run poc -- ATU12345678          # real VIES
 //   npm run poc -- AT100 --test         # VIES test service: 100 = valid, 200 = invalid
+//   npm run poc -- ATU12345678 123456a  # with an FN for the Firmenbuch (SCRUM-68)
 
 import { refreshBmfFeed } from '../src/bmf-feed.js';
 import { createAdapters, runChecks } from '../src/adapters/index.js';
@@ -19,9 +20,12 @@ try {
 
 const args = process.argv.slice(2);
 const testMode = args.includes('--test');
-const vat = args.find((arg) => !arg.startsWith('--')) ?? (testMode ? 'AT100' : null);
+const [vatArg, fnArg] = args.filter((arg) => !arg.startsWith('--'));
+const vat = vatArg ?? (testMode ? 'AT100' : null);
+// SCRUM-68: an optional second argument is the FN, e.g. npm run poc -- ATU12345678 123456a
+const fn = fnArg ?? null;
 if (!vat) {
-  console.error('Usage: npm run poc -- <VAT number> [--test]');
+  console.error('Usage: npm run poc -- <VAT number> [FN] [--test]');
   process.exit(1);
 }
 
@@ -34,7 +38,14 @@ if (missing.length) {
   process.exit(1);
 }
 
-const env = { DB: d1(migratedDatabase()), VIES_URL: viesUrl, BMF_FEED_URL: process.env.BMF_FEED_URL };
+// SCRUM-68: the Firmenbuch settings are passed too; without them its result is UNAVAILABLE.
+const env = {
+  DB: d1(migratedDatabase()),
+  VIES_URL: viesUrl,
+  BMF_FEED_URL: process.env.BMF_FEED_URL,
+  FIRMENBUCH_URL: process.env.FIRMENBUCH_URL,
+  FIRMENBUCH_API_KEY: process.env.FIRMENBUCH_API_KEY,
+};
 
 console.log('\nBMF fake company list (live feed)\n');
 const feed = await refreshBmfFeed(env);
@@ -46,7 +57,7 @@ if (feed.status === 'OK') {
 }
 
 console.log(`\nCheck for ${vat}${testMode ? ' (VIES test service)' : ''}\n`);
-const results = await runChecks(createAdapters(env), { vat, fn: null });
+const results = await runChecks(createAdapters(env), { vat, fn });
 for (const row of results) {
   const { reason, name, address } = row.details ?? {};
   const info = reason ?? [name, address?.replace(/\s*\n\s*/g, ', ')].filter(Boolean).join(' · ');
