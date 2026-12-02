@@ -26,6 +26,23 @@
         tokens: 'API tokens',
       },
       roles: { SUPER_ADMIN: 'Super Admin', ADMIN: 'Organisation Admin', REQUEST_USER: 'Request User', REVIEW_USER: 'Review User' },
+      // SCRUM-106: the start-check page
+      startCheck: {
+        heading: 'Start a partner check',
+        vat: 'VAT number',
+        fn: 'FN (optional)',
+        submit: 'Start check',
+        waiting: (id) => `Check started (request ${id}). Waiting for the result…`,
+        done: (id) => `Result of request ${id}:`,
+        timeout: (id) => `The check (request ${id}) is taking longer than expected. Please try again later.`,
+        errors: {
+          INVALID_VAT: 'This is not a valid EU VAT number.',
+          INVALID_FN: 'The FN must be digits followed by one letter, e.g. 123456a.',
+          FORBIDDEN: 'Your role is not allowed to start checks.',
+          NOT_SIGNED_IN: 'Please sign in first.',
+          NOT_REGISTERED: 'Your account is not registered with BizPartnerCheck.',
+        },
+      },
     },
     de: {
       appName: 'BizPartnerCheck',
@@ -48,6 +65,23 @@
         tokens: 'API-Tokens',
       },
       roles: { SUPER_ADMIN: 'Super-Admin', ADMIN: 'Organisations-Admin', REQUEST_USER: 'Anfrage-Benutzer', REVIEW_USER: 'Prüf-Benutzer' },
+      // SCRUM-106: die Seite „Prüfung starten“
+      startCheck: {
+        heading: 'Partnerprüfung starten',
+        vat: 'UID-Nummer',
+        fn: 'FN (optional)',
+        submit: 'Prüfung starten',
+        waiting: (id) => `Prüfung gestartet (Anfrage ${id}). Warte auf das Ergebnis…`,
+        done: (id) => `Ergebnis der Anfrage ${id}:`,
+        timeout: (id) => `Die Prüfung (Anfrage ${id}) dauert länger als erwartet. Bitte versuchen Sie es später erneut.`,
+        errors: {
+          INVALID_VAT: 'Das ist keine gültige EU-UID-Nummer.',
+          INVALID_FN: 'Die FN besteht aus Ziffern und einem Buchstaben, z. B. 123456a.',
+          FORBIDDEN: 'Ihre Rolle darf keine Prüfungen starten.',
+          NOT_SIGNED_IN: 'Bitte melden Sie sich zuerst an.',
+          NOT_REGISTERED: 'Ihr Konto ist nicht bei BizPartnerCheck registriert.',
+        },
+      },
     },
   };
 
@@ -74,7 +108,7 @@
     const response = await fetch('/api/me');
     if (response.status === 401) {
       location.replace('/login');
-      return new Promise(() => {}); // the page is going away
+      return new Promise(() => { }); // the page is going away
     }
     const body = await response.json().catch(() => ({}));
     const user = body.user ?? null;
