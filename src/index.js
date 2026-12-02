@@ -174,7 +174,9 @@ async function revokeTokenRoute(request, env, idText) {
 // roles: who may read this kind at all (SRS section 2.4).
 const ANY_ORG_ROLE = ['ADMIN', 'REQUEST_USER', 'REVIEW_USER'];
 const READABLE = {
-  requests: { roles: ANY_ORG_ROLE, list: listRequests, get: getRequestRecord, one: 'request' },
+  // SCRUM-77 / SRS 2.4: every org role may open a request, but only Admins and
+  // Review Users may see the list. Request Users only open their own requests.
+  requests: { roles: ANY_ORG_ROLE, listRoles: ['ADMIN', 'REVIEW_USER'], list: listRequests, get: getRequestRecord, one: 'request' },
   users: { roles: ['ADMIN'], list: listUsers, get: getUser, one: 'user' },
   tokens: { roles: ['ADMIN'], list: listTokens, get: getToken, one: 'token' },
 };
@@ -184,16 +186,23 @@ async function readRoute(request, env, kind, idText) {
   if (!caller.user) return unauthorized(caller);
 
   // The Super Admin is outside every organisation, so there is nothing to show.
-  const { organisationId, role } = caller.user;
-  const { roles, list, get, one } = READABLE[kind];
+  const { id: userId, organisationId, role } = caller.user;
+  // listRoles = roles, unless a kind says otherwise (only requests does).
+  const { roles, listRoles = roles, list, get, one } = READABLE[kind];
   if (organisationId == null || !roles.includes(role)) return json({ error: 'FORBIDDEN' }, 403);
 
   const deps = { db: env.DB };
-  if (idText === undefined) return json({ [kind]: await list(deps, organisationId) });
+  if (idText === undefined) {
+    if (!listRoles.includes(role)) return json({ error: 'FORBIDDEN' }, 403);
+    return json({ [kind]: await list(deps, organisationId) });
+  }
 
   // 404 for an ID of another organisation, the same as for an ID that does not exist.
   const id = parseId(idText);
-  const item = id === null ? null : await get(deps, organisationId, id);
+  let item = id === null ? null : await get(deps, organisationId, id);
+  // SCRUM-77: a Request User only sees requests they started. A colleague's
+  // request gives 404 too, so they cannot find out which IDs exist.
+  if (item && kind === 'requests' && role === 'REQUEST_USER' && item.userId !== userId) item = null;
   return item ? json({ [one]: item }) : json({ error: 'NOT_FOUND' }, 404);
 }
 
