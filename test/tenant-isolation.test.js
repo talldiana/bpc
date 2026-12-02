@@ -124,14 +124,30 @@ test('a token never shows its secret hash', async () => {
   assert.doesNotMatch(JSON.stringify(await get(db, '/api/tokens/100', ADMIN_A[0])), /hash/i);
 });
 
-test('every role sees the requests of its organisation, but only the admin sees users and tokens', async () => {
+// SCRUM-77 / SRS 2.4: Review Users see the request list; Request Users only open
+// their own requests; only the admin sees users and tokens.
+test('Review Users see the list, Request Users only their own requests, only admins see users and tokens', async () => {
   const { db } = await setup();
   const forbidden = { status: 403, body: { error: 'FORBIDDEN' } };
+  const notFound = { status: 404, body: { error: 'NOT_FOUND' } };
+  const REVIEW_A = { session: 'clerk_review_a' };
+  const REQUEST_A = [{ session: 'clerk_request_a' }, { token: 'bpc_request_a' }]; // Rita, web app and API
 
-  for (const as of [{ session: 'clerk_request_a' }, { session: 'clerk_review_a' }, { token: 'bpc_request_a' }]) {
-    assert.deepEqual(ids((await get(db, '/api/requests', as)).body.requests), [1001, 1000]);
-    assert.equal((await get(db, '/api/requests/1001', as)).status, 200);
-    assert.equal((await get(db, '/api/requests/2000', as)).status, 404);
+  // Review User: the whole list, and any request of the own organisation.
+  assert.deepEqual(ids((await get(db, '/api/requests', REVIEW_A)).body.requests), [1001, 1000]);
+  assert.equal((await get(db, '/api/requests/1001', REVIEW_A)).status, 200);
+  assert.deepEqual(await get(db, '/api/requests/2000', REVIEW_A), notFound);
+
+  // Request User: no list, their own request, and 404 for a colleague's or another organisation's.
+  for (const as of REQUEST_A) {
+    assert.deepEqual(await get(db, '/api/requests', as), forbidden);
+    assert.equal((await get(db, '/api/requests/1000', as)).status, 200); // Rita's own
+    assert.deepEqual(await get(db, '/api/requests/1001', as), notFound); // Anna's
+    assert.deepEqual(await get(db, '/api/requests/2000', as), notFound); // other organisation
+  }
+
+  // Neither of them may read users or tokens.
+  for (const as of [REVIEW_A, ...REQUEST_A]) {
     for (const path of ['/api/users', '/api/users/11', '/api/users/20', '/api/tokens', '/api/tokens/101', '/api/tokens/200']) {
       assert.deepEqual(await get(db, path, as), forbidden, path);
     }
