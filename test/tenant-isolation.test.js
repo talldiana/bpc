@@ -152,3 +152,23 @@ test('reading needs a login: no session and a bad token give 401', async () => {
     assert.deepEqual(await get(db, path, { token: 'bpc_wrong' }), { status: 401, body: { error: 'INVALID_TOKEN' } }, path);
   }
 });
+
+// SCRUM-51 / FR-DOC-04: the request list shows who started each request.
+test('the request list shows who started each request, also for API requests', async () => {
+  const { sqlite, db } = await setup();
+  // Request 1002 was started with Rita's API token 101.
+  sqlite.exec(`
+    INSERT INTO requests (id, organisation_id, user_id, api_token_id, input_vat, status, started_at)
+    VALUES (1002, 1, 11, 101, 'ATU11111113', 'RUNNING', '2026-11-04T09:00:00.000Z');
+  `);
+
+  // Through the web app and through the API, the answer is the same.
+  for (const as of ADMIN_A) {
+    const { body } = await get(db, '/api/requests', as);
+    const startedBy = (id) => body.requests.find((r) => r.id === id).requestedBy;
+
+    assert.equal(startedBy(1000), 'Rita Request'); // started in the web app by Rita
+    assert.equal(startedBy(1001), 'Anna Admin'); // started in the web app by Anna
+    assert.equal(startedBy(1002), 'Rita Request'); // started with Rita's token: shows the token's owner
+  }
+});
