@@ -14,17 +14,24 @@ export function parseId(text) {
   return /^[1-9]\d{0,14}$/.test(text) ? Number(text) : null;
 }
 
-const REQUEST_COLUMNS = 'id, user_id, api_token_id, input_vat, input_fn, status, summary, started_at, completed_at';
+// SCRUM-51 / FR-DOC-04: join the user who started each request.
+// r = requests, u = users. The "r." prefix is needed because both tables
+// have columns with the same names (id, status, ...).
+// For requests started with an API token, user_id is already the token's owner.
+const REQUEST_SELECT = `SELECT r.id, r.user_id, r.api_token_id, r.input_vat, r.input_fn,
+    r.status, r.summary, r.started_at, r.completed_at, u.first_name, u.last_name
+  FROM requests r JOIN users u ON u.id = r.user_id`;
 
 /** All requests of the organisation, newest first. */
 export async function listRequests({ db }, organisationId) {
   const { results } = await db
-    .prepare(`SELECT ${REQUEST_COLUMNS} FROM requests WHERE organisation_id = ? ORDER BY started_at DESC, id DESC`)
+    .prepare(`${REQUEST_SELECT} WHERE r.organisation_id = ? ORDER BY r.started_at DESC, r.id DESC`)
     .bind(organisationId)
     .all();
   return results.map((row) => ({
     id: row.id,
     userId: row.user_id,
+    requestedBy: `${row.first_name} ${row.last_name}`,
     apiTokenId: row.api_token_id,
     vat: row.input_vat,
     fn: row.input_fn,
