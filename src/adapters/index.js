@@ -64,11 +64,16 @@ async function runOne(adapter, query, timeoutMs) {
 // other adapters as query.vies. The Firmenbuch adapter waits for it only when no
 // FN was entered, to search by the company name; the others ignore it and run
 // in parallel as before. VIES itself is still called only once.
+// SCRUM-44: the same way, the Firmenbuch result is handed on as query.firmenbuch,
+// because GISA can only be searched by FN. Firmenbuch is still called only once.
 export async function runChecks(adapters, query, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const isAustrian = splitVat(query.vat)?.countryCode === 'AT';
   const viesAdapter = adapters.find((adapter) => adapter.source === 'VIES');
   const viesResult = viesAdapter ? runOne(viesAdapter, query, timeoutMs) : Promise.resolve(null);
-  const queryWithVies = { ...query, vies: viesResult };
+  const fbAdapter = adapters.find((adapter) => adapter.source === 'FIRMENBUCH');
+  const fbResult =
+    isAustrian && fbAdapter ? runOne(fbAdapter, { ...query, vies: viesResult }, timeoutMs) : Promise.resolve(null);
+  const queryWithVies = { ...query, vies: viesResult, firmenbuch: fbResult };
   return Promise.all(
     adapters.map(async (adapter) => {
       if (!isAustrian && adapter.source !== 'VIES') {
@@ -79,7 +84,12 @@ export async function runChecks(adapters, query, { timeoutMs = DEFAULT_TIMEOUT_M
           queriedAt: new Date().toISOString(),
         };
       }
-      const result = adapter === viesAdapter ? await viesResult : await runOne(adapter, queryWithVies, timeoutMs);
+      const result =
+        adapter === viesAdapter
+          ? await viesResult
+          : adapter === fbAdapter
+            ? await fbResult
+            : await runOne(adapter, queryWithVies, timeoutMs);
       return {
         source: adapter.source,
         ...result,

@@ -26,6 +26,12 @@ FIRMENBUCH_URL=https://justizonline.gv.at/jop/api/at.gv.justiz.fbw/ws
 # "Informationsweiterverwendung"). Put the real token only in .dev.vars, never here.
 FIRMENBUCH_API_KEY=...
 
+# GISA, public interface V2, SOAP endpoint (SI-05, SCRUM-44).
+GISA_URL=https://www.gisa.gv.at/gisa-svc-public/GisaPublicV2.svc/soap
+# Personal API key from gisa.gv.at/sst-Neuausstellung (ID Austria login, valid one year;
+# every call is logged under its owner). Put the real key only in .dev.vars, never here.
+GISA_API_KEY=...
+
 # BMF fake company feed, Liste der Scheinunternehmen (FR-DOC-06).
 BMF_FEED_URL=https://service.bmf.gv.at/service/allg/lsu/rss_lsu.asp
 

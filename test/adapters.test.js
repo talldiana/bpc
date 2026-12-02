@@ -25,14 +25,14 @@ test('there is exactly one adapter per source, all with the same interface', () 
 test('every source is called through the interface and returns a check_results row', async () => {
   const results = await runChecks(createAdapters({ DB: d1(migratedDatabase()), VIES_URL: 'https://vies.test/check-vat-number' }, {}, offline), query);
   assert.deepEqual(results.map((row) => row.source), SOURCES);
-  // VIES (SCRUM-66), BMF (SCRUM-19), HFU (SCRUM-67) and Firmenbuch (SCRUM-68) are
-  // implemented; here VIES is offline, the empty database has no copy of the BMF
-  // list yet and HFU and Firmenbuch have no endpoint configured.
+  // All five sources have adapters; here VIES is offline, the empty database has
+  // no copy of the BMF list yet and HFU, Firmenbuch and GISA have no endpoint configured.
   const reasons = {
     VIES: /offline in tests/,
     BMF: /No copy of the BMF list yet/,
     HFU: /HFU_URL is not configured/,
     FIRMENBUCH: /FIRMENBUCH_URL is not configured/,
+    GISA: /GISA_URL is not configured/,
   };
   for (const row of results) {
     assert.equal(row.state, 'UNAVAILABLE');

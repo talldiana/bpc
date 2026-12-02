@@ -38,13 +38,15 @@ if (missing.length) {
   process.exit(1);
 }
 
-// SCRUM-68: the Firmenbuch settings are passed too; without them its result is UNAVAILABLE.
+// SCRUM-68 / SCRUM-44: the Firmenbuch and GISA settings are passed too; without them their result is UNAVAILABLE.
 const env = {
   DB: d1(migratedDatabase()),
   VIES_URL: viesUrl,
   BMF_FEED_URL: process.env.BMF_FEED_URL,
   FIRMENBUCH_URL: process.env.FIRMENBUCH_URL,
   FIRMENBUCH_API_KEY: process.env.FIRMENBUCH_API_KEY,
+  GISA_URL: process.env.GISA_URL,
+  GISA_API_KEY: process.env.GISA_API_KEY,
 };
 
 console.log('\nBMF fake company list (live feed)\n');

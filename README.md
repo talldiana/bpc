@@ -66,10 +66,12 @@ DI-04 (SCRUM-88): source URLs, keys and passwords are not in the code or in `wra
 | `BMF_FEED_URL` | BMF fake company feed (see BMF feed) |
 | `HFU_URL` | ÖGK AGH web service for the HFU list (see HFU check) |
 | `HFU_REQUESTER_UID` | UID sent as the asking party (`uidAuftraggeber`) with every HFU query |
+| `GISA_URL` | GISA public interface V2 (business licences, see GISA check) |
+| `GISA_API_KEY` | Personal GISA API key, valid one year; every call is logged under its owner |
 
 - Locally: copy `.dev.vars.example` to `.dev.vars`. It already holds the public source URLs; add the Clerk keys. `.dev.vars` is in `.gitignore`. `npm run dev` and `npm run poc` read it.
 - On Cloudflare: `npx wrangler secret put <NAME>` for each variable. Secrets stay set across deploys.
-- A missing value does not crash the Worker: without `VIES_URL` the VIES result is `UNAVAILABLE`, without `HFU_URL` or `HFU_REQUESTER_UID` the HFU result is `UNAVAILABLE`, without `BMF_FEED_URL` the daily fetch is logged as `FAILED`, and without the Clerk keys sign-in does not work.
+- A missing value does not crash the Worker: without `VIES_URL` the VIES result is `UNAVAILABLE`, without `HFU_URL` or `HFU_REQUESTER_UID` the HFU result is `UNAVAILABLE`, without `GISA_URL` or `GISA_API_KEY` the GISA result is `UNAVAILABLE`, without `BMF_FEED_URL` the daily fetch is logged as `FAILED`, and without the Clerk keys sign-in does not work.
 - `test/config.test.js` fails if a URL or key is written into `src/`, `scripts/` or `wrangler.toml`.
 
 ## Organisation registration
@@ -186,6 +188,13 @@ The HFU adapter (SCRUM-67, `src/adapters/hfu.js`) asks the AGH web service of th
 - The service requires the asking party's UID (`uidAuftraggeber`, set in `HFU_REQUESTER_UID`). The customer decided on 17 Nov 2026 to use `ATU12345678`.
 - The service rejects requests with a `SOAPAction` header, so none is sent. `HFU_URL` can point at the ÖGK test system (`agh-ws-tt`, see `.dev.vars.example`), which answers fixed test data.
 
+The GISA adapter (SCRUM-44, `src/adapters/gisa.js`) asks the GISA public interface V2 (SOAP, `SearchPersonJur`) which business licences (Gewerbeberechtigungen) the partner holds. GISA cannot be searched by VAT number, so it searches by FN: the one entered with the request, otherwise the one the Firmenbuch check found.
+
+- At least one current licence is `VALID` with the company name and, per licence, the GISA number, the licence wording and the site.
+- No licence is `NOT_FOUND` with a reason, and so is a partner without any FN. A non-Austrian partner is `NOT_APPLICABLE` (SCRUM-42).
+- A GISA error (e.g. code 300, key unknown or expired), service down or an answer we do not understand is `UNAVAILABLE`. If no FN was entered and the Firmenbuch check did not answer, GISA is `UNAVAILABLE` too.
+- Only company data is stored, no natural persons. The key in `GISA_API_KEY` is personal and every call is logged under its owner, so it never goes into the code, the chat or a ticket.
+
 The Sprint 1 proof of concept (DI-07, SCRUM-25) loads the live BMF feed into a temporary database and runs one check through all adapters:
 
 ```sh
@@ -193,7 +202,7 @@ npm run poc -- ATU12345678      # real VIES
 npm run poc -- AT100 --test     # VIES test service
 ```
 
-It reads `VIES_URL` (or `VIES_TEST_URL` with `--test`) and `BMF_FEED_URL` from `.dev.vars`.
+It reads `VIES_URL` (or `VIES_TEST_URL` with `--test`) and `BMF_FEED_URL` from `.dev.vars`, and the Firmenbuch and GISA settings if they are there.
 
 ## Availability
 
