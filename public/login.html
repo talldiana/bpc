@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BizPartnerCheck – Log in</title>
+  <script src="/i18n.js"></script>
   <script src="/clerk.js"></script>
 </head>
 <body>
@@ -14,13 +15,8 @@
   <p id="message" role="alert"></p>
 
   <script>
-    const texts = {
-      en: { title: 'Log in', failed: 'The login could not be loaded. Please try again later.' },
-      de: { title: 'Anmelden', failed: 'Die Anmeldung konnte nicht geladen werden. Bitte versuchen Sie es später erneut.' },
-    };
-    const lang = navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
-    const t = texts[lang];
-    document.documentElement.lang = lang;
+    // SCRUM-31: the texts in EN or DE come from /i18n.js.
+    const t = i18n.t.login;
     document.title = `BizPartnerCheck – ${t.title}`;
     document.getElementById('title').textContent = t.title;
 

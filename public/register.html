@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BizPartnerCheck – Register</title>
+  <script src="/i18n.js"></script>
   <script src="/clerk.js"></script>
 </head>
 <body>
@@ -38,51 +39,8 @@
   <div id="sign-up"></div>
 
   <script>
-    const texts = {
-      en: {
-        title: 'Register your organisation',
-        intro: 'Registration is free. All fields are required.',
-        organisation: 'Organisation',
-        organisationName: 'Organisation name',
-        organisationNumber: 'Company register number (Firmenbuchnummer)',
-        admin: 'First Organisation Admin',
-        firstName: 'First name',
-        lastName: 'Last name',
-        email: 'E-mail address',
-        register: 'Register',
-        REQUIRED: 'Please fill in this field.',
-        TOO_LONG: 'This is too long (at most 200 characters).',
-        INVALID_organisationNumber: 'Please enter a company register number like FN 123456a.',
-        INVALID_email: 'Please enter a valid e-mail address.',
-        ORGANISATION_EXISTS: 'An organisation with this company register number is already registered.',
-        EMAIL_IN_USE: 'This e-mail address is already used by another account.',
-        done: 'Your organisation is registered. Now choose a password. We will then send you an e-mail with a code to confirm your address.',
-        failed: 'Something went wrong. Please try again.',
-      },
-      de: {
-        title: 'Organisation registrieren',
-        intro: 'Die Registrierung ist kostenlos. Alle Felder sind Pflichtfelder.',
-        organisation: 'Organisation',
-        organisationName: 'Name der Organisation',
-        organisationNumber: 'Firmenbuchnummer',
-        admin: 'Erste:r Organisations-Admin',
-        firstName: 'Vorname',
-        lastName: 'Nachname',
-        email: 'E-Mail-Adresse',
-        register: 'Registrieren',
-        REQUIRED: 'Bitte füllen Sie dieses Feld aus.',
-        TOO_LONG: 'Das ist zu lang (höchstens 200 Zeichen).',
-        INVALID_organisationNumber: 'Bitte geben Sie eine Firmenbuchnummer wie FN 123456a ein.',
-        INVALID_email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-        ORGANISATION_EXISTS: 'Eine Organisation mit dieser Firmenbuchnummer ist bereits registriert.',
-        EMAIL_IN_USE: 'Diese E-Mail-Adresse wird bereits von einem anderen Konto verwendet.',
-        done: 'Ihre Organisation ist registriert. Wählen Sie jetzt ein Passwort. Danach senden wir Ihnen eine E-Mail mit einem Code, um Ihre Adresse zu bestätigen.',
-        failed: 'Etwas ist schiefgegangen. Bitte versuchen Sie es erneut.',
-      },
-    };
-    const lang = navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
-    const t = texts[lang];
-    document.documentElement.lang = lang;
+    // SCRUM-31: the texts in EN or DE come from /i18n.js.
+    const t = i18n.t.register;
     document.title = `BizPartnerCheck – ${t.title}`;
     for (const [id, key] of [['title', 'title'], ['intro', 'intro'], ['organisation-legend', 'organisation'],
       ['admin-legend', 'admin'], ['register-button', 'register'],
