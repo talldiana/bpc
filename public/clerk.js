@@ -21,6 +21,20 @@ window.loadClerk = async function loadClerk() {
   const host = atob(key.split('_')[2]).replace(/\$$/, '');
   await addScript(`https://${host}/npm/@clerk/ui@1/dist/ui.browser.js`);
   await addScript(`https://${host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, { 'data-clerk-publishable-key': key });
-  await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+  await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, localization: await clerkTexts() });
   return window.Clerk;
 };
+
+// SCRUM-31 / UI-02: the sign-in and sign-up forms come from Clerk, so their
+// German texts come from Clerk's own translations (@clerk/localizations).
+// The version is pinned; if it cannot be loaded, Clerk falls back to English.
+const CLERK_DE = 'https://cdn.jsdelivr.net/npm/@clerk/localizations@4.29.2/dist/de-DE.mjs';
+
+async function clerkTexts() {
+  if (window.i18n?.lang !== 'de') return undefined;
+  try {
+    return (await import(CLERK_DE)).deDE;
+  } catch {
+    return undefined;
+  }
+}

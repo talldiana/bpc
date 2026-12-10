@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BizPartnerCheck – API tokens</title>
+  <script src="/i18n.js"></script>
   <script src="/clerk.js"></script>
   <script src="/app-shell.js"></script>
 </head>
@@ -40,50 +41,7 @@
 
   <script>
     const { lang, t, start } = appShell;
-    const texts = {
-      en: {
-        formTitle: 'Create a token',
-        listTitle: 'All tokens',
-        user: 'Request User',
-        name: 'Name',
-        submit: 'Create token',
-        noUsers: 'There are no Request Users yet. Add one on the Users page first.',
-        created: (name) => `Token "${name}" created.`,
-        onceWarning: 'Copy this token now. It is shown only this once and cannot be retrieved later.',
-        copy: 'Copy',
-        copied: 'Copied.',
-        done: 'I have copied it',
-        check: 'Please check',
-        errors: { FORBIDDEN: 'Only Organisation Admins can manage tokens.', NOT_FOUND: 'This token does not exist.' },
-        columns: ['Name', 'Prefix', 'User', 'Created', 'Last used', 'Status', ''],
-        status: { ACTIVE: 'Active', REVOKED: 'Revoked' },
-        never: 'never',
-        revoke: 'Revoke',
-        confirmRevoke: (name) => `Revoke token "${name}"? Programs using it will be refused from their next call. This cannot be undone.`,
-        revoked: (name) => `Token "${name}" revoked.`,
-      },
-      de: {
-        formTitle: 'Token erstellen',
-        listTitle: 'Alle Tokens',
-        user: 'Anfrage-Benutzer',
-        name: 'Name',
-        submit: 'Token erstellen',
-        noUsers: 'Es gibt noch keine Anfrage-Benutzer. Legen Sie zuerst auf der Seite Benutzer einen an.',
-        created: (name) => `Token „${name}“ erstellt.`,
-        onceWarning: 'Kopieren Sie diesen Token jetzt. Er wird nur dieses eine Mal angezeigt und kann später nicht mehr abgerufen werden.',
-        copy: 'Kopieren',
-        copied: 'Kopiert.',
-        done: 'Ich habe ihn kopiert',
-        check: 'Bitte prüfen',
-        errors: { FORBIDDEN: 'Nur Organisations-Admins können Tokens verwalten.', NOT_FOUND: 'Diesen Token gibt es nicht.' },
-        columns: ['Name', 'Präfix', 'Benutzer', 'Erstellt', 'Zuletzt verwendet', 'Status', ''],
-        status: { ACTIVE: 'Aktiv', REVOKED: 'Widerrufen' },
-        never: 'nie',
-        revoke: 'Widerrufen',
-        confirmRevoke: (name) => `Token „${name}“ widerrufen? Programme, die ihn verwenden, werden ab dem nächsten Aufruf abgewiesen. Das kann nicht rückgängig gemacht werden.`,
-        revoked: (name) => `Token „${name}“ widerrufen.`,
-      },
-    }[lang];
+    const texts = t.tokens; // SCRUM-31: from /i18n.js
 
     document.getElementById('title').textContent = t.pages.tokens;
     document.getElementById('form-title').textContent = texts.formTitle;
@@ -114,7 +72,7 @@
           user ? `${user.firstName} ${user.lastName} (${user.email})` : `#${token.userId}`,
           new Date(token.createdAt).toLocaleString(lang),
           token.lastUsedAt ? new Date(token.lastUsedAt).toLocaleString(lang) : texts.never,
-          texts.status[token.status] ?? token.status,
+          t.statuses[token.status] ?? token.status,
         ].map((value) => el('td', { textContent: value }));
         const action = el('td');
         if (token.status === 'ACTIVE') {

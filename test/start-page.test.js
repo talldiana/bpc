@@ -18,10 +18,13 @@ test('the start page has a Login button that opens the login form', () => {
 });
 
 test('both buttons have an English and a German label', () => {
-  assert.match(html, /register: 'Register your organisation'/);
-  assert.match(html, /login: 'Log in'/);
-  assert.match(html, /register: 'Organisation registrieren'/);
-  assert.match(html, /login: 'Anmelden'/);
+  // SCRUM-31: the texts live in public/i18n.js; the page shows i18n.t.home.
+  const texts = readFileSync(new URL('../public/i18n.js', import.meta.url), 'utf8');
+  assert.match(html, /const t = i18n\.t\.home;/);
+  assert.match(texts, /register: 'Register your organisation'/);
+  assert.match(texts, /login: 'Log in'/);
+  assert.match(texts, /register: 'Organisation registrieren'/);
+  assert.match(texts, /login: 'Anmelden'/);
 });
 
 test('the start page needs no sign-in: the Worker hands / to the web app, even without a session', async () => {

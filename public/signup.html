@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BizPartnerCheck – Create account</title>
+  <script src="/i18n.js"></script>
   <script src="/clerk.js"></script>
 </head>
 <body>
@@ -16,21 +17,8 @@
   <p id="message" role="alert"></p>
 
   <script>
-    const texts = {
-      en: {
-        title: 'Create your account',
-        intro: 'Use the e-mail address your account was set up with. New organisations please register first.',
-        failed: 'The sign-up could not be loaded. Please try again later.',
-      },
-      de: {
-        title: 'Konto anlegen',
-        intro: 'Verwenden Sie die E-Mail-Adresse, mit der Ihr Konto angelegt wurde. Neue Organisationen registrieren sich bitte zuerst.',
-        failed: 'Die Registrierung konnte nicht geladen werden. Bitte versuchen Sie es später erneut.',
-      },
-    };
-    const lang = navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
-    const t = texts[lang];
-    document.documentElement.lang = lang;
+    // SCRUM-31: the texts in EN or DE come from /i18n.js.
+    const t = i18n.t.signup;
     document.title = `BizPartnerCheck – ${t.title}`;
     document.getElementById('title').textContent = t.title;
     document.getElementById('intro').textContent = t.intro;

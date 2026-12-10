@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BizPartnerCheck – Start a check</title>
+  <script src="/i18n.js"></script>
   <script src="/clerk.js"></script>
   <script src="/app-shell.js"></script>
 </head>
@@ -24,7 +25,7 @@
 
   <script>
     const { t, start, table } = appShell;
-    const s = t.startCheck; // the texts in EN or DE, from app-shell.js
+    const s = t.startCheck; // the texts in EN or DE, from /i18n.js (SCRUM-31)
     document.getElementById('title').textContent = s.heading;
     document.getElementById('vat-label').textContent = s.vat;
     document.getElementById('fn-label').textContent = s.fn;
