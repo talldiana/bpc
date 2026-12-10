@@ -134,6 +134,18 @@ SCRUM-61 (FR-API-06): the **API tokens** page lists every token of the organisat
 - Only the Organisation Admin may revoke (403 `FORBIDDEN` otherwise). A token of another organisation, or an unknown ID, gives 404 `NOT_FOUND`.
 - Revoked tokens stay in the list, marked as revoked. Each revocation is written to `audit_log` as `TOKEN_REVOKED`.
 
+## Removing users
+
+SCRUM-111 F11 (SCRUM-36 / FR-USR-02, SCRUM-39 / FR-USR-04): the Organisation Admin removes users of their organisation.
+
+- On the **Users** page (`/app/users.html`) each user who is not removed yet has a Remove button (not on your own row), with a confirmation first.
+- `POST /api/users/<id>/remove` answers 200 `{ "user", "revokedTokenIds" }` with the user's status `DEACTIVATED`. Removing an already removed user is also 200 and changes nothing.
+- The user is deactivated, not deleted, so they stay visible as the requester of their past requests (FR-DOC-04) and in the user list.
+- A removed user cannot sign in (only `ACTIVE` users are accepted), and their Clerk account is banned, which ends its open sessions. All their active API tokens are revoked at once and get 401 `INVALID_TOKEN` from the next call on.
+- Every organisation keeps at least one active Organisation Admin. The admin counts as Review User (customer reply of 29 Oct 2026), so that also covers the Review User rule. Removing the last active admin, also yourself, gives 409 `LAST_ADMIN`.
+- Only the Organisation Admin may remove users (403 `FORBIDDEN` otherwise). A user of another organisation, or an unknown ID, gives 404 `NOT_FOUND`. If Clerk cannot be reached, nothing changes and the answer is 502 `IDENTITY_FAILED`; try again.
+- Each removal is written to `audit_log` as `USER_REMOVED` with the user, their role and the revoked token IDs, in the same transaction as the change (`test/user-remove.test.js`).
+
 ## Tenant isolation (FR-USR-05)
 
 SCRUM-40: a user only sees data of their own organisation, in the web app (Clerk session) and over the API (token).

@@ -11,7 +11,8 @@
 <body>
   <!-- SCRUM-32: only Organisation Admins get this page (src/pages.js).
        Shows GET /api/users, which only returns the caller's own organisation.
-       SCRUM-35: the form creates a user with POST /api/users and Clerk sends the invitation. -->
+       SCRUM-35: the form creates a user with POST /api/users and Clerk sends the invitation.
+       SCRUM-111: the Remove button calls POST /api/users/<id>/remove. -->
   <header id="app-header"></header>
   <main>
     <h1 id="title"></h1>
@@ -36,7 +37,7 @@
   </main>
 
   <script>
-    const { t, start, showList } = appShell;
+    const { t, start, el, table } = appShell;
     const texts = t.users; // SCRUM-31: from /i18n.js
 
     document.getElementById('title').textContent = t.pages.users;
@@ -48,10 +49,46 @@
     for (const option of form.role.options) option.textContent = t.roles[option.value];
     const message = document.getElementById('message');
     const content = document.getElementById('content');
-    const loadList = () => showList(content, '/api/users', 'users');
+    let me = null;
 
-    start();
-    loadList();
+    // SCRUM-111: the user table with a Remove button for every user who is not
+    // removed yet. Your own row has none (the last admin cannot be removed).
+    async function loadList() {
+      content.replaceChildren(t.loading);
+      const response = await fetch('/api/users').catch(() => null);
+      if (!response?.ok) return content.replaceChildren(el('p', { textContent: t.error }));
+      const { users } = await response.json();
+      const list = table(users);
+      if (!users.length) return content.replaceChildren(list);
+      list.querySelector('thead tr').append(el('th'));
+      list.querySelectorAll('tbody tr').forEach((row, i) => {
+        const user = users[i];
+        const action = el('td');
+        if (user.status !== 'DEACTIVATED' && user.id !== me?.id) {
+          const button = el('button', { type: 'button', textContent: texts.remove });
+          button.addEventListener('click', () => removeUser(user, button));
+          action.append(button);
+        }
+        row.append(action);
+      });
+      content.replaceChildren(list);
+    }
+
+    async function removeUser(user, button) {
+      const name = `${user.firstName} ${user.lastName} (${user.email})`;
+      if (!confirm(texts.confirmRemove(name))) return;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/users/${user.id}/remove`, { method: 'POST' });
+        const body = await response.json().catch(() => ({}));
+        message.textContent = response.ok ? texts.removed(name) : texts.errors[body.error] ?? t.error;
+      } catch {
+        message.textContent = t.error;
+      }
+      loadList();
+    }
+
+    start().then((result) => { me = result.user; loadList(); });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

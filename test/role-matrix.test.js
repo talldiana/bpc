@@ -55,6 +55,7 @@ async function call(db, method, path, as, body) {
     authenticate: async () => (as.session ? { externalUserId: as.session } : null),
     verifiedEmail: async () => null,
     invite: async () => {}, // adding a user sends no real e-mail
+    disable: async () => {}, // removing a user bans no real Clerk account
   };
   const headers = {};
   if (as.token) headers.Authorization = `Bearer ${as.token}`;
@@ -86,6 +87,8 @@ const ACTIONS = [
   { name: 'see the user list', method: 'GET', path: '/api/users',
     expect: { ADMIN: 200, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 403 } },
   { name: 'open a user', method: 'GET', path: '/api/users/11',
+    expect: { ADMIN: 200, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 403 } },
+  { name: 'remove a user', method: 'POST', path: '/api/users/12/remove',
     expect: { ADMIN: 200, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 403 } },
   { name: 'see the token list', method: 'GET', path: '/api/tokens',
     expect: { ADMIN: 200, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 403 } },

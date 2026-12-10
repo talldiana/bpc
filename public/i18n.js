@@ -152,7 +152,13 @@
           FORBIDDEN: 'Only Organisation Admins can create users.',
           EMAIL_IN_USE: 'This e-mail address already has an account.',
           INVITE_FAILED: 'The invitation could not be sent. Please try again.',
+          NOT_FOUND: 'This user does not exist.',
+          LAST_ADMIN: 'The last Organisation Admin cannot be removed.',
+          IDENTITY_FAILED: 'The user could not be removed. Please try again.',
         },
+        remove: 'Remove',
+        confirmRemove: (name) => `Remove ${name}? They can no longer sign in and all their API tokens are revoked. This cannot be undone.`,
+        removed: (name) => `${name} was removed.`,
       },
       // public/app/tokens.html
       tokens: {
@@ -313,7 +319,13 @@
           FORBIDDEN: 'Nur Organisations-Admins können Benutzer anlegen.',
           EMAIL_IN_USE: 'Für diese E-Mail-Adresse gibt es bereits ein Konto.',
           INVITE_FAILED: 'Die Einladung konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
+          NOT_FOUND: 'Diesen Benutzer gibt es nicht.',
+          LAST_ADMIN: 'Der letzte Organisations-Admin kann nicht entfernt werden.',
+          IDENTITY_FAILED: 'Der Benutzer konnte nicht entfernt werden. Bitte versuchen Sie es erneut.',
         },
+        remove: 'Entfernen',
+        confirmRemove: (name) => `${name} entfernen? Die Person kann sich nicht mehr anmelden und alle ihre API-Tokens werden widerrufen. Das kann nicht rückgängig gemacht werden.`,
+        removed: (name) => `${name} wurde entfernt.`,
       },
       tokens: {
         formTitle: 'Token erstellen',

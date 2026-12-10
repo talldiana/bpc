@@ -11,7 +11,7 @@ import { languageOf } from './language.js';
 import { mayOpen, pagesFor } from './pages.js';
 import { registerOrganisation } from './registration.js';
 import { getToken, getUser, listRequests, listTokens, listUsers, parseId } from './tenant.js';
-import { createUser } from './users.js';
+import { createUser, removeUser } from './users.js';
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -144,6 +144,19 @@ async function createUserRoute(request, env) {
   return json(body, CREATE_USER_STATUS[result.error]);
 }
 
+// SCRUM-111 (SCRUM-36, SCRUM-39): POST /api/users/<id>/remove -> 200 { user, revokedTokenIds }
+const REMOVE_USER_STATUS = { FORBIDDEN: 403, NOT_FOUND: 404, LAST_ADMIN: 409, IDENTITY_FAILED: 502 };
+
+async function removeUserRoute(request, env, idText) {
+  const caller = await apiCaller(request, env);
+  if (!caller.user) return unauthorized(caller);
+
+  const deps = { db: env.DB, identity: identityOf(env), apiTokenId: caller.apiTokenId };
+  const result = await removeUser(deps, caller.user, parseId(idText));
+  if (result.ok) return json({ user: result.user, revokedTokenIds: result.revokedTokenIds });
+  return json({ error: result.error }, REMOVE_USER_STATUS[result.error]);
+}
+
 // SCRUM-69 / FR-API-07: POST /api/tokens { userId, name } -> 201 { token, secret }
 // secret is the full token. This answer is the only place it ever appears;
 // afterwards GET /api/tokens shows only the name and prefix.
@@ -207,6 +220,7 @@ async function readRoute(request, env, kind, idText) {
 }
 
 const REVOKE_PATH = /^\/api\/tokens\/([^/]+)\/revoke$/;
+const REMOVE_USER_PATH = /^\/api\/users\/([^/]+)\/remove$/;
 const READ_PATH = /^\/api\/(requests|users|tokens)(?:\/([^/]+))?$/;
 
 export default {
@@ -223,6 +237,8 @@ export default {
     if (request.method === 'POST' && pathname === '/api/tokens') return createTokenRoute(request, env);
     const revoke = request.method === 'POST' ? REVOKE_PATH.exec(pathname) : null;
     if (revoke) return revokeTokenRoute(request, env, revoke[1]);
+    const remove = request.method === 'POST' ? REMOVE_USER_PATH.exec(pathname) : null;
+    if (remove) return removeUserRoute(request, env, remove[1]);
     if (pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
     if (pathname === '/app' || pathname.startsWith('/app/')) return appPage(request, env);
     return env.ASSETS.fetch(request);

@@ -34,6 +34,11 @@ export function clerkIdentity(env) {
     async invite(email, redirectUrl) {
       await clerk.invitations.createInvitation({ emailAddress: email, redirectUrl, ignoreExisting: true });
     },
+    // SCRUM-36: a removed user can no longer sign in. Banning keeps the Clerk
+    // account (it could be unbanned) and ends all of its sessions at once.
+    async disable(externalUserId) {
+      await clerk.users.banUser(externalUserId);
+    },
   };
 }
 
