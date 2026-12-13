@@ -1,6 +1,16 @@
 # bpc
 BizPartnerCheck
 
+## My part
+
+I work on authentication, user management and API security:
+
+- Organisation registration, email verification, password setup, login/logout and password reset
+- Login through an external identity provider (Clerk), so the app never handles passwords itself
+- API tokens: per-user token authentication, and a web page to create, list and revoke tokens. Tokens are stored hashed, shown only once at creation, and a revoked token stops working within 1 minute.
+- User management for organisation admins: removing users and revoking their tokens, making sure every organisation keeps at least one admin and one reviewer
+- Start page with register and login
+
 ## Setup
 
 The setup script creates the database schema and the one Super Admin account (DI-01).
