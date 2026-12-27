@@ -218,3 +218,48 @@ export async function getRequestRecord({ db }, organisationId, requestId) {
     })),
   };
 }
+// SCRUM-127 F15 (SCRUM-53 / FR-DOC-07, SCRUM-84 / CMP-02): deleting a request.
+// Only the Organisation Admin (own organisation) and the Super Admin (any
+// organisation) may delete; Request Users and Review Users get FORBIDDEN.
+// The request row holds the partner's VAT number and FN; its check_results
+// hold what the sources returned (names, addresses, GISA persons). Deleting
+// the row removes the check_results through ON DELETE CASCADE (migration 0008
+// allows this for completed requests), so no personal data of it is left.
+// The audit entry keeps only the request number (QS-OBS-01 stays append-only).
+
+/**
+ * Deletes a request permanently.
+ * Returns { ok: true, requestId } or { ok: false, error } with FORBIDDEN,
+ * NOT_FOUND (also for a request of another organisation, FR-USR-05) or
+ * REQUEST_RUNNING (its checks are still being saved; try again shortly).
+ */
+export async function deleteRequest({ db, apiTokenId = null, now = new Date() }, user, requestId) {
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const isOrgAdmin = user?.role === 'ADMIN' && user.organisationId != null;
+  if (!isSuperAdmin && !isOrgAdmin) return { ok: false, error: 'FORBIDDEN' };
+
+  // The Super Admin may pick any request; an Organisation Admin only their own organisation's.
+  const request =
+    requestId == null
+      ? null
+      : await db
+          .prepare(`SELECT id, organisation_id, status FROM requests WHERE id = ?${isSuperAdmin ? '' : ' AND organisation_id = ?'}`)
+          .bind(...(isSuperAdmin ? [requestId] : [requestId, user.organisationId]))
+          .first();
+  if (!request) return { ok: false, error: 'NOT_FOUND' };
+  // runAndSaveChecks would otherwise try to save results for a request that is gone.
+  if (request.status === 'RUNNING') return { ok: false, error: 'REQUEST_RUNNING' };
+
+  // One batch: the request is deleted and the deletion logged, or neither.
+  await db.batch([
+    db.prepare('DELETE FROM requests WHERE id = ?').bind(request.id),
+    auditStatement(db, {
+      at: now,
+      userId: user.id,
+      apiTokenId,
+      action: 'REQUEST_DELETED',
+      details: { requestId: request.id, organisationId: request.organisation_id },
+    }),
+  ]);
+  return { ok: true, requestId: request.id };
+}

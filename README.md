@@ -146,6 +146,17 @@ SCRUM-111 F11 (SCRUM-36 / FR-USR-02, SCRUM-39 / FR-USR-04): the Organisation Adm
 - Only the Organisation Admin may remove users (403 `FORBIDDEN` otherwise). A user of another organisation, or an unknown ID, gives 404 `NOT_FOUND`. If Clerk cannot be reached, nothing changes and the answer is 502 `IDENTITY_FAILED`; try again.
 - Each removal is written to `audit_log` as `USER_REMOVED` with the user, their role and the revoked token IDs, in the same transaction as the change (`test/user-remove.test.js`).
 
+## Deleting requests
+
+SCRUM-127 F15 (SCRUM-53 / FR-DOC-07, SCRUM-84 / CMP-02): admins delete a stored request together with its personal data.
+
+- On the **Request details** page (`/app/request.html`) the Organisation Admin has a Delete button, with a confirmation first.
+- `DELETE /api/requests/<id>` answers 200 `{ "requestId" }`. The request is deleted for good, and its `check_results` (what the sources returned, e.g. names and GISA persons) go with it through `ON DELETE CASCADE`. Migration 0008 allows this, while still refusing to change a completed request or remove single results.
+- The Organisation Admin may delete requests of their own organisation; another organisation's request, or an unknown ID, gives 404 `NOT_FOUND`. The Super Admin may delete requests of any organisation. Request Users and Review Users get 403 `FORBIDDEN`.
+- A request whose checks are still running gives 409 `REQUEST_RUNNING`; try again once it is completed.
+- Each deletion is written to `audit_log` as `REQUEST_DELETED` with only the request and organisation number, in the same transaction as the delete. Earlier entries of that request hold only its number too.
+- `test/request-delete.test.js` checks that no VAT number, FN or source answer of the deleted request is left in any table.
+
 ## Tenant isolation (FR-USR-05)
 
 SCRUM-40: a user only sees data of their own organisation, in the web app (Clerk session) and over the API (token).

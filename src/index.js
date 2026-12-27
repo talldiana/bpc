@@ -6,7 +6,7 @@ import { bearerToken, createApiToken, revokeApiToken, tokenUser } from './api-to
 import { clerkIdentity, currentUser } from './auth.js';
 import { refreshBmfFeed } from './bmf-feed.js';
 import { createAdapters } from './adapters/index.js';
-import { getRequestRecord, runAndSaveChecks, startCheck } from './check-request.js';
+import { deleteRequest, getRequestRecord, runAndSaveChecks, startCheck } from './check-request.js';
 import { languageOf } from './language.js';
 import { mayOpen, pagesFor } from './pages.js';
 import { registerOrganisation } from './registration.js';
@@ -157,6 +157,19 @@ async function removeUserRoute(request, env, idText) {
   return json({ error: result.error }, REMOVE_USER_STATUS[result.error]);
 }
 
+// SCRUM-127 (SCRUM-53, SCRUM-84): DELETE /api/requests/<id> -> 200 { requestId }
+const DELETE_REQUEST_STATUS = { FORBIDDEN: 403, NOT_FOUND: 404, REQUEST_RUNNING: 409 };
+
+async function deleteRequestRoute(request, env, idText) {
+  const caller = await apiCaller(request, env);
+  if (!caller.user) return unauthorized(caller);
+
+  const deps = { db: env.DB, apiTokenId: caller.apiTokenId };
+  const result = await deleteRequest(deps, caller.user, parseId(idText));
+  if (result.ok) return json({ requestId: result.requestId });
+  return json({ error: result.error }, DELETE_REQUEST_STATUS[result.error]);
+}
+
 // SCRUM-69 / FR-API-07: POST /api/tokens { userId, name } -> 201 { token, secret }
 // secret is the full token. This answer is the only place it ever appears;
 // afterwards GET /api/tokens shows only the name and prefix.
@@ -227,6 +240,7 @@ async function readRoute(request, env, kind, idText) {
 
 const REVOKE_PATH = /^\/api\/tokens\/([^/]+)\/revoke$/;
 const REMOVE_USER_PATH = /^\/api\/users\/([^/]+)\/remove$/;
+const DELETE_REQUEST_PATH = /^\/api\/requests\/([^/]+)$/;
 const READ_PATH = /^\/api\/(requests|users|tokens)(?:\/([^/]+))?$/;
 
 export default {
@@ -245,6 +259,8 @@ export default {
     if (revoke) return revokeTokenRoute(request, env, revoke[1]);
     const remove = request.method === 'POST' ? REMOVE_USER_PATH.exec(pathname) : null;
     if (remove) return removeUserRoute(request, env, remove[1]);
+    const del = request.method === 'DELETE' ? DELETE_REQUEST_PATH.exec(pathname) : null;
+    if (del) return deleteRequestRoute(request, env, del[1]);
     if (pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
     if (pathname === '/app' || pathname.startsWith('/app/')) return appPage(request, env);
     return env.ASSETS.fetch(request);

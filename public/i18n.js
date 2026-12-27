@@ -222,6 +222,17 @@
         confirmRemove: (name) => `Remove ${name}? They can no longer sign in and all their API tokens are revoked. This cannot be undone.`,
         removed: (name) => `${name} was removed.`,
       },
+      // public/app/request.html (SCRUM-127): the Delete button for admins
+      requestDelete: {
+        button: 'Delete request',
+        confirm: (id) => `Delete request ${id} permanently? Its check results and all personal data stored with it are removed. This cannot be undone.`,
+        deleted: (id) => `Request ${id} was deleted.`,
+        errors: {
+          FORBIDDEN: 'Only Organisation Admins can delete requests.',
+          NOT_FOUND: 'This request does not exist.',
+          REQUEST_RUNNING: 'The checks of this request are still running. Please try again in a moment.',
+        },
+      },
       // public/app/tokens.html
       tokens: {
         formTitle: 'Create a token',
@@ -459,6 +470,16 @@
         remove: 'Entfernen',
         confirmRemove: (name) => `${name} entfernen? Die Person kann sich nicht mehr anmelden und alle ihre API-Tokens werden widerrufen. Das kann nicht rückgängig gemacht werden.`,
         removed: (name) => `${name} wurde entfernt.`,
+      },
+      requestDelete: {
+        button: 'Anfrage löschen',
+        confirm: (id) => `Anfrage ${id} endgültig löschen? Ihre Prüfergebnisse und alle damit gespeicherten personenbezogenen Daten werden entfernt. Das kann nicht rückgängig gemacht werden.`,
+        deleted: (id) => `Anfrage ${id} wurde gelöscht.`,
+        errors: {
+          FORBIDDEN: 'Nur Organisations-Admins können Anfragen löschen.',
+          NOT_FOUND: 'Diese Anfrage gibt es nicht.',
+          REQUEST_RUNNING: 'Die Prüfungen dieser Anfrage laufen noch. Bitte versuchen Sie es gleich noch einmal.',
+        },
       },
       tokens: {
         formTitle: 'Token erstellen',

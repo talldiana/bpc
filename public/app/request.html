@@ -13,22 +13,60 @@
 
 <body>
   <!-- SCRUM-32: only Review Users and Organisation Admins get this page (src/pages.js).
-       Shows GET /api/requests/<id>; an ID of another organisation is 404 there. -->
+       Shows GET /api/requests/<id>; an ID of another organisation is 404 there.
+       SCRUM-127: Organisation Admins get a Delete button (DELETE /api/requests/<id>). -->
   <header id="app-header"></header>
   <main>
     <h1 id="title"></h1>
     <p><a id="back" href="/app/requests.html"></a></p>
     <div id="content"></div>
+    <p><button id="delete" type="button" hidden></button></p>
+    <p id="message" class="message" role="status"></p>
   </main>
 
   <script>
     const { t, el, start, showItem } = appShell;
+    const texts = t.requestDelete; // SCRUM-31: from /i18n.js
     document.getElementById('title').textContent = t.pages.request;
     document.getElementById('back').textContent = t.back;
-    start();
     const content = document.getElementById('content');
+    const message = document.getElementById('message');
+    const deleteButton = document.getElementById('delete');
+    deleteButton.textContent = texts.button;
     const id = new URLSearchParams(location.search).get('id');
-    if (id) showItem(content, `/api/requests/${encodeURIComponent(id)}`, 'request');
+    const url = `/api/requests/${encodeURIComponent(id)}`;
+
+    function say(text, kind) {
+      message.textContent = text;
+      message.className = `message message-${kind}`;
+    }
+
+    // SCRUM-127 / SCRUM-53: only the Organisation Admin sees the button (the
+    // Worker answers 403 to everyone else anyway). confirm() is the
+    // confirmation step before the request is deleted for good.
+    start().then(({ user }) => {
+      if (id && user?.role === 'ADMIN') deleteButton.hidden = false;
+    });
+
+    deleteButton.addEventListener('click', async () => {
+      if (!confirm(texts.confirm(id))) return;
+      deleteButton.disabled = true;
+      try {
+        const response = await fetch(url, { method: 'DELETE' });
+        const body = await response.json().catch(() => ({}));
+        if (response.ok) {
+          content.replaceChildren();
+          deleteButton.hidden = true;
+          return say(texts.deleted(id), 'success');
+        }
+        say(texts.errors[body.error] ?? t.error, 'error');
+      } catch {
+        say(t.error, 'error');
+      }
+      deleteButton.disabled = false;
+    });
+
+    if (id) showItem(content, url, 'request');
     else content.replaceChildren(el('p', { textContent: t.notFound }));
   </script>
 </body>

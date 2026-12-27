@@ -4,7 +4,7 @@
 // Each check starts from a fresh database, so the calls cannot affect each other.
 //
 // Not covered yet, because they are not implemented:
-// - report export and deleting requests (SRS 2.4, FR-LOG-05 / FR-LOG-09)
+// - report export (SRS 2.4, FR-LOG-05 / FR-LOG-09)
 // - every user creating and revoking their own tokens (SRS 2.4); today only
 //   the Admin manages tokens, and this file tests that current behaviour.
 
@@ -17,7 +17,8 @@ import { d1, migratedDatabase } from './d1.js';
 const assets = { fetch: async () => new Response('web app') };
 
 // One organisation with one user per role, plus the Super Admin outside it.
-// Request 1000 was started by Rita (Request User), 1001 by Anna (Admin).
+// Request 1000 was started by Rita (Request User), 1001 by Anna (Admin);
+// 1001 is completed, so it can be deleted (SCRUM-127).
 // Rita has two tokens: 101 to call the API with, 102 as something to revoke.
 async function setup() {
   const sqlite = migratedDatabase();
@@ -30,7 +31,7 @@ async function setup() {
       (12, 1,    'review@a.example',    'Rudi', 'Review',   'REVIEW_USER',  'ACTIVE', 'clerk_review');
     INSERT INTO requests (id, organisation_id, user_id, input_vat, status, started_at) VALUES
       (1000, 1, 11, 'ATU11111111', 'RUNNING', '2026-11-02T09:00:00.000Z'),
-      (1001, 1, 10, 'ATU11111112', 'RUNNING', '2026-11-03T09:00:00.000Z');
+      (1001, 1, 10, 'ATU11111112', 'COMPLETED', '2026-11-03T09:00:00.000Z');
   `);
   const addToken = sqlite.prepare('INSERT INTO api_tokens (id, user_id, name, secret_hash) VALUES (?, ?, ?, ?)');
   addToken.run(100, 10, 'Admin', await hashToken('bpc_admin'));
@@ -81,6 +82,9 @@ const ACTIONS = [
   // A Request User gets 404 for a colleague's request, like for another organisation's.
   { name: "open Anna's request", method: 'GET', path: '/api/requests/1001',
     expect: { ADMIN: 200, REQUEST_USER: 404, REVIEW_USER: 200, SUPER_ADMIN: 403 } },
+  // SCRUM-127 / FR-DOC-07: Organisation Admin and Super Admin delete, nobody else.
+  { name: 'delete a request', method: 'DELETE', path: '/api/requests/1001',
+    expect: { ADMIN: 200, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 200 } },
   { name: 'add a user', method: 'POST', path: '/api/users',
     body: { firstName: 'Neo', lastName: 'New', email: 'new@a.example', role: 'REVIEW_USER' },
     expect: { ADMIN: 201, REQUEST_USER: 403, REVIEW_USER: 403, SUPER_ADMIN: 403 } },
